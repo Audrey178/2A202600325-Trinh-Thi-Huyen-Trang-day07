@@ -17,14 +17,12 @@ from src.embeddings import (
 )
 from src.models import Document
 from src.store import EmbeddingStore
+from src.chunking import RecursiveChunker
 
 SAMPLE_FILES = [
-    "data/python_intro.txt",
-    "data/vector_store_notes.md",
-    "data/rag_system_design.md",
-    "data/customer_support_playbook.txt",
-    "data/chunking_experiment_report.md",
-    "data/vi_retrieval_notes.md",
+    "data/luat_dat_dai.md",
+    "data/luat_doanh_nghiep_2020.md",
+    "data/thue_tncn.md",
 ]
 
 
@@ -56,15 +54,9 @@ def load_documents_from_files(file_paths: list[str]) -> list[Document]:
     return documents
 
 
-def demo_llm(prompt: str) -> str:
-    """A simple mock LLM for manual RAG testing."""
-    preview = prompt[:400].replace("\n", " ")
-    return f"[DEMO LLM] Generated answer from prompt preview: {preview}..."
-
-
 def run_manual_demo(question: str | None = None, sample_files: list[str] | None = None) -> int:
     files = sample_files or SAMPLE_FILES
-    query = question or "Summarize the key information from the loaded files."
+    query = question or "thuế thu nhập cá nhân như thế nào?"
 
     print("=== Manual File Test ===")
     print("Accepted file types: .md, .txt")
@@ -82,6 +74,19 @@ def run_manual_demo(question: str | None = None, sample_files: list[str] | None 
     print(f"\nLoaded {len(docs)} documents")
     for doc in docs:
         print(f"  - {doc.id}: {doc.metadata['source']}")
+
+    # Chunking
+    chunker = RecursiveChunker()
+    chunks = []
+
+    for doc in docs:
+        doc_chunks = chunker.chunk(doc.content)
+        for i, text_chunk in enumerate(doc_chunks):
+            chunks.append(Document(
+                id=f"{doc.id}_chunk_{i}",
+                content=text_chunk,
+                metadata=doc.metadata
+            ))
 
     load_dotenv(override=False)
     provider = os.getenv(EMBEDDING_PROVIDER_ENV, "mock").strip().lower()
@@ -101,7 +106,7 @@ def run_manual_demo(question: str | None = None, sample_files: list[str] | None 
     print(f"\nEmbedding backend: {getattr(embedder, '_backend_name', embedder.__class__.__name__)}")
 
     store = EmbeddingStore(collection_name="manual_test_store", embedding_fn=embedder)
-    store.add_documents(docs)
+    store.add_documents(chunks)
 
     print(f"\nStored {store.get_collection_size()} documents in EmbeddingStore")
     print("\n=== EmbeddingStore Search Test ===")
@@ -112,7 +117,7 @@ def run_manual_demo(question: str | None = None, sample_files: list[str] | None 
         print(f"   content preview: {result['content'][:120].replace(chr(10), ' ')}...")
 
     print("\n=== KnowledgeBaseAgent Test ===")
-    agent = KnowledgeBaseAgent(store=store, llm_fn=demo_llm)
+    agent = KnowledgeBaseAgent(store=store)
     print(f"Question: {query}")
     print("Agent answer:")
     print(agent.answer(query, top_k=3))

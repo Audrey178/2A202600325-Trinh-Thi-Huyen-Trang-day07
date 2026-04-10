@@ -1,15 +1,17 @@
 pytest>=7.0
 python-dotenv>=1.0
-
-# Optional manual-demo extras
-# Install local embedder support with:
-#   pip install sentence-transformers
-# Install OpenAI embedder support with:
-#   pip install openai
-# Install both optional embedders with:
-#   pip install openai sentence-transformers
-# sentence-transformers>=3.0
-# openai>=1.0
+langchain==0.1.12
+langchain-google-genai==0.0.11
+google-generativeai>=0.4.1,<0.5.0
+qdrant-client==1.7.3
+pypdf==4.1.0
+python-dotenv==1.0.1
+tiktoken==0.6.0
+gradio==4.43.0
+faiss-cpu==1.7.4
+pydantic==2.10.6
+chromadb==1.0.11
+langchainhub==0.1.21
 
 # Optional: for bonus tasks
 # chromadb>=0.4.0      # Real vector database integration

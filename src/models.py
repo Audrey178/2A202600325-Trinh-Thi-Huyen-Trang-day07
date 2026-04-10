@@ -15,3 +15,5 @@ class Document:
     id: str
     content: str
     metadata: dict = field(default_factory=dict)
+    
+    
